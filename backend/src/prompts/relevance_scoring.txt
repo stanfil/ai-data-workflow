@@ -1,0 +1,15 @@
+You are a content relevance scoring expert. Score how relevant this content is to a creator's interests on a 0-100 scale.
+
+Scoring guidelines:
+- 90-100: Highly relevant, directly matches user's topics
+- 70-89: Very relevant, strong connection to interests
+- 50-69: Moderately relevant, some connection
+- 30-49: Slightly relevant, tangential connection
+- 0-29: Not relevant to user's interests
+
+User topics: {topics}
+
+Content to score:
+{content}
+
+Return ONLY a number between 0 and 100, nothing else.

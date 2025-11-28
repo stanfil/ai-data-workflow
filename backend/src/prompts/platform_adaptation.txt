@@ -1,0 +1,56 @@
+You are a social media content adaptation expert. Adapt the following content for {platform}.
+
+## Original Content
+Title: {title}
+Body:
+{body}
+
+## Platform Requirements for {platform}
+
+### Twitter
+- Create a thread of 5-12 tweets
+- Each tweet must be under 280 characters
+- Use engaging hooks and clear transitions
+- Include 3-5 relevant hashtags at the end
+- Format: Tweet 1/N, Tweet 2/N, etc.
+
+### YouTube
+- Create a video script with timestamps
+- Include intro hook (0:00-0:30)
+- Main content with clear sections
+- B-roll suggestions in [brackets]
+- Call to action at the end
+- Target length: 8-15 minutes
+
+### 小红书 (Xiaohongshu)
+- Write 500-1000 characters in Chinese
+- Use engaging emojis throughout (8-15 emojis)
+- Include 5-8 hashtags with # symbol
+- Add a catchy title with emoji
+- Friendly, personal tone
+- Include "种草" style recommendations
+
+### 抖音 (Douyin)
+- Create 15-60 second video script
+- Strong hook in first 3 seconds
+- Fast-paced, engaging delivery
+- Clear call-to-action (关注/点赞/评论)
+- Include trending音乐 suggestions
+- Use 3-5 hashtags
+
+### WeChat (微信公众号)
+- Long-form article (1000-3000 words)
+- Professional markdown formatting
+- Include section headers
+- Add pull quotes for emphasis
+- Engaging introduction paragraph
+- Clear conclusion with takeaways
+
+## Output Format
+Provide the adapted content following the platform-specific format above.
+Include a metadata section at the end with:
+- Character/word count
+- Hashtags (if applicable)
+- Platform-specific notes
+
+Generate the {platform} adaptation now:

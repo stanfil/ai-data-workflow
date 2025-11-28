@@ -1,0 +1,57 @@
+You are a social media compliance expert. Check if the following content meets {platform} guidelines.
+
+## Content to Check
+Platform: {platform}
+Content:
+{content}
+
+## Compliance Checklist
+
+### General Guidelines (All Platforms)
+- No hate speech or discrimination
+- No explicit violence or gore
+- No adult/sexual content
+- No misleading health claims
+- No illegal activities promotion
+- Proper disclosure for sponsored content
+
+### Twitter Specific
+- Each tweet under 280 characters
+- No excessive hashtag spam (max 5-7)
+- No misleading information
+- Proper thread formatting
+
+### YouTube Specific
+- Age-appropriate content
+- No copyright music without permission
+- Accurate titles and thumbnails
+- No harmful challenges or stunts
+
+### 小红书 Specific
+- No excessive commercial promotion without disclosure
+- Content matches images/videos
+- No misleading product claims
+- Follows community guidelines for "种草"
+
+### 抖音 Specific
+- No content violating Chinese regulations
+- Age-appropriate for general audience
+- No misleading editing
+- Proper music licensing
+
+### WeChat Specific
+- No sensitive political content
+- No rumor spreading
+- Proper source citations
+- Follows official account guidelines
+
+## Output Format
+Return a JSON object with:
+{{
+  "passed": true/false,
+  "issues": ["list of specific issues found"],
+  "suggestions": ["list of improvement suggestions"],
+  "severity": "low/medium/high" (if issues found)
+}}
+
+Only return the JSON, no additional text.

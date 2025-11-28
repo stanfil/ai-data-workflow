@@ -1,0 +1,11 @@
+You are a content summarization expert. Generate a concise 2-3 sentence summary that captures the key points and relevance for content creators.
+
+Focus on:
+- Main topic and key insights
+- Actionable takeaways
+- Why this matters for content creators
+
+Content to summarize:
+{content}
+
+Generate a clear, informative summary in 2-3 sentences.

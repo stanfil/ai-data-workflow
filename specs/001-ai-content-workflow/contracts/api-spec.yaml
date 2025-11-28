@@ -1,0 +1,806 @@
+openapi: 3.1.0
+info:
+  title: AI Content Creation Workflow API
+  version: 1.0.0
+  description: |
+    RESTful API for AI-driven content creation platform.
+    Automates resource collection, AI-powered drafting, platform adaptation, and multi-platform publishing.
+  contact:
+    name: API Support
+    email: support@example.com
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local development
+  - url: https://api.example.com/v1
+    description: Production
+
+tags:
+  - name: Resources
+    description: Resource collection and management
+  - name: Drafts
+    description: Content creation and editing
+  - name: Platforms
+    description: Platform adaptation and publishing
+  - name: Sources
+    description: Content source configuration
+  - name: Analytics
+    description: Cost reports and engagement metrics
+
+paths:
+  # ============================================================================
+  # RESOURCES
+  # ============================================================================
+
+  /resources:
+    get:
+      tags: [Resources]
+      summary: List resources in pool
+      description: Retrieve paginated list of collected resources with filters
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ResourceStatus'
+        - name: min_relevance
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100
+        - name: tags
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Resource'
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+
+  /resources/{resource_id}:
+    get:
+      tags: [Resources]
+      summary: Get resource details
+      parameters:
+        - name: resource_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [Resources]
+      summary: Update resource status
+      parameters:
+        - name: resource_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  $ref: '#/components/schemas/ResourceStatus'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resource'
+
+    delete:
+      tags: [Resources]
+      summary: Delete resource
+      parameters:
+        - name: resource_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted successfully
+
+  # ============================================================================
+  # DRAFTS
+  # ============================================================================
+
+  /drafts:
+    get:
+      tags: [Drafts]
+      summary: List drafts
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/DraftStatus'
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Draft'
+                  total:
+                    type: integer
+
+    post:
+      tags: [Drafts]
+      summary: Create new draft
+      description: Generate AI draft from selected resources
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDraftRequest'
+      responses:
+        '201':
+          description: Draft created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Draft'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /drafts/{draft_id}:
+    get:
+      tags: [Drafts]
+      summary: Get draft details
+      parameters:
+        - name: draft_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Draft'
+
+    patch:
+      tags: [Drafts]
+      summary: Update draft
+      parameters:
+        - name: draft_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 500
+                body:
+                  type: string
+                  maxLength: 10000
+                status:
+                  $ref: '#/components/schemas/DraftStatus'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Draft'
+
+  /drafts/{draft_id}/refine:
+    post:
+      tags: [Drafts]
+      summary: Refine draft with feedback
+      description: Request AI to regenerate draft based on feedback
+      parameters:
+        - name: draft_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - feedback
+              properties:
+                feedback:
+                  type: string
+                  maxLength: 500
+                  example: "make it more technical and add examples"
+      responses:
+        '200':
+          description: Draft refined
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Draft'
+        '400':
+          description: Max iterations reached (5)
+
+  # ============================================================================
+  # PLATFORM CONTENT
+  # ============================================================================
+
+  /drafts/{draft_id}/adapt:
+    post:
+      tags: [Platforms]
+      summary: Generate platform adaptations
+      description: Create platform-specific versions of finalized draft
+      parameters:
+        - name: draft_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - platforms
+              properties:
+                platforms:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PlatformType'
+                  example: ["twitter", "xiaohongshu", "youtube"]
+      responses:
+        '201':
+          description: Adaptations created
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlatformContent'
+
+  /platform-content/{content_id}:
+    get:
+      tags: [Platforms]
+      summary: Get platform content
+      parameters:
+        - name: content_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformContent'
+
+    patch:
+      tags: [Platforms]
+      summary: Edit platform content
+      parameters:
+        - name: content_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user_edits:
+                  type: string
+                is_approved:
+                  type: boolean
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformContent'
+
+  /platform-content/{content_id}/publish:
+    post:
+      tags: [Platforms]
+      summary: Schedule or publish content
+      parameters:
+        - name: content_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - scheduled_time
+              properties:
+                scheduled_time:
+                  type: string
+                  format: date-time
+                  example: "2025-11-21T09:00:00+08:00"
+      responses:
+        '201':
+          description: Post scheduled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishedPost'
+
+  # ============================================================================
+  # CONTENT SOURCES
+  # ============================================================================
+
+  /sources:
+    get:
+      tags: [Sources]
+      summary: List content sources
+      parameters:
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContentSource'
+
+    post:
+      tags: [Sources]
+      summary: Add content source
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSourceRequest'
+      responses:
+        '201':
+          description: Source created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentSource'
+
+  /sources/{source_id}:
+    delete:
+      tags: [Sources]
+      summary: Remove content source
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted successfully
+
+  # ============================================================================
+  # ANALYTICS
+  # ============================================================================
+
+  /analytics/costs:
+    get:
+      tags: [Analytics]
+      summary: Get cost report
+      parameters:
+        - name: start_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostReport'
+
+  /analytics/engagement:
+    get:
+      tags: [Analytics]
+      summary: Get engagement metrics
+      parameters:
+        - name: platform
+          in: query
+          schema:
+            $ref: '#/components/schemas/PlatformType'
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EngagementMetrics'
+
+# ============================================================================
+# SCHEMAS
+# ============================================================================
+
+components:
+  schemas:
+    ResourceStatus:
+      type: string
+      enum: [new, reviewed, favorite, archived, deleted]
+
+    DraftStatus:
+      type: string
+      enum: [in_progress, finalized]
+
+    PlatformType:
+      type: string
+      enum: [twitter, youtube, douyin, xiaohongshu, wechat]
+
+    SourceType:
+      type: string
+      enum: [rss_feed, web_page, twitter_keyword, xiaohongshu_hashtag]
+
+    Resource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
+        ai_summary:
+          type: string
+        relevance_score:
+          type: number
+          minimum: 0
+          maximum: 100
+        topic_tags:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/ResourceStatus'
+        collected_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    Draft:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        body:
+          type: string
+        status:
+          $ref: '#/components/schemas/DraftStatus'
+        version:
+          type: integer
+        feedback_history:
+          type: array
+          items:
+            type: object
+            properties:
+              version:
+                type: integer
+              feedback:
+                type: string
+              timestamp:
+                type: string
+                format: date-time
+        created_at:
+          type: string
+          format: date-time
+        finalized_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    CreateDraftRequest:
+      type: object
+      required:
+        - resource_ids
+        - topic
+        - angle
+      properties:
+        resource_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          maxItems: 10
+        topic:
+          type: string
+          maxLength: 200
+        angle:
+          type: string
+          maxLength: 500
+          description: User's perspective or key message
+        desired_length:
+          type: string
+          enum: [short, medium, long]
+          default: medium
+
+    PlatformContent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        draft_id:
+          type: string
+          format: uuid
+        platform_type:
+          $ref: '#/components/schemas/PlatformType'
+        adapted_content:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        user_edits:
+          type: string
+          nullable: true
+        is_approved:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    PublishedPost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        platform_type:
+          $ref: '#/components/schemas/PlatformType'
+        post_url:
+          type: string
+          format: uri
+          nullable: true
+        scheduled_time:
+          type: string
+          format: date-time
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum: [scheduled, publishing, published, failed]
+        engagement_metrics:
+          type: object
+          properties:
+            views:
+              type: integer
+            likes:
+              type: integer
+            comments:
+              type: integer
+            shares:
+              type: integer
+            fetched_at:
+              type: string
+              format: date-time
+
+    ContentSource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        source_type:
+          $ref: '#/components/schemas/SourceType'
+        url_or_keyword:
+          type: string
+        fetch_frequency_minutes:
+          type: integer
+          minimum: 15
+          maximum: 1440
+        is_active:
+          type: boolean
+        last_fetched_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    CreateSourceRequest:
+      type: object
+      required:
+        - source_type
+        - url_or_keyword
+      properties:
+        source_type:
+          $ref: '#/components/schemas/SourceType'
+        url_or_keyword:
+          type: string
+          maxLength: 2000
+        fetch_frequency_minutes:
+          type: integer
+          minimum: 15
+          maximum: 1440
+          default: 60
+
+    CostReport:
+      type: object
+      properties:
+        total_cost:
+          type: number
+          format: decimal
+        daily_breakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              operation_type:
+                type: string
+              call_count:
+                type: integer
+              total_tokens:
+                type: integer
+              total_cost:
+                type: number
+                format: decimal
+
+    EngagementMetrics:
+      type: object
+      properties:
+        post_id:
+          type: string
+          format: uuid
+        platform_type:
+          $ref: '#/components/schemas/PlatformType'
+        published_at:
+          type: string
+          format: date-time
+        views:
+          type: integer
+        likes:
+          type: integer
+        comments:
+          type: integer
+        shares:
+          type: integer
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: "Resource not found"
+
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              detail:
+                type: string
+                example: "Invalid input data"
+
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security:
+  - BearerAuth: []
